@@ -39,7 +39,14 @@ const revisionSchema = new mongoose.Schema({
     },
 }, { timestamps: true })
 
-revisionSchema.index({ userId: 1, interviewId: 1, questionOrder: 1 }, { unique: true })
+// Prevent duplicate bookmarks for the same question
+revisionSchema.index(
+    { userId: 1, interviewId: 1, questionOrder: 1 },
+    { unique: true }
+)
+
+// Efficiently fetch questions due for revision
+revisionSchema.index({ userId: 1 })
 
 const Revision = mongoose.model('Revision', revisionSchema)
 export { Revision }

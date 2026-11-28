@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import api from "../api.js";
 import { ArrowRight, Layers } from "lucide-react";
@@ -20,29 +21,29 @@ const formatDate = (timestamp) => {
 
 const Home = () => {
     const navigate = useNavigate();
-    const [dashboard, setDashboard] = useState({
-        stats: { interviewCount: 0, averageScore: 0, flashcardCount: 0 },
-        recentInterviews: [],
+    const {
+        data: dashboardData,
+        isLoading: loading,
+        isError,
+        error,
+    } = useQuery({
+        queryKey: ["home-dashboard"],
+        queryFn: async () => {
+            const response = await api.get("/api/history/dashboard");
+            return response.data;
+        },
     });
-    const [loading, setLoading] = useState(true);
+
+    const dashboard = {
+        stats: dashboardData?.stats ?? { interviewCount: 0, averageScore: 0, flashcardCount: 0 },
+        recentInterviews: dashboardData?.recentInterviews ?? [],
+    };
 
     useEffect(() => {
-        const fetchDashboard = async () => {
-            try {
-                const response = await api.get("/api/ai/home-dashboard");
-                setDashboard({
-                    stats: response.data?.stats ?? { interviewCount: 0, averageScore: 0, flashcardCount: 0 },
-                    recentInterviews: response.data?.recentInterviews ?? [],
-                });
-            } catch (error) {
-                showError(error.response?.data?.message || error.message || "Could not load dashboard");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchDashboard();
-    }, []);
+        if (isError) {
+            showError(error.response?.data?.message || error.message || "Could not load dashboard");
+        }
+    }, [isError, error]);
 
     return (
         <div className="min-h-screen w-full bg-[#FAF6EF]">

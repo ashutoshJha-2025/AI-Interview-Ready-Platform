@@ -1,100 +1,49 @@
-import nodemailer from 'nodemailer'
-import { google } from "googleapis";
+import { Resend } from "resend";
 
-// const transporter = nodemailer.createTransport({
-//     service: 'gmail',
-//     auth: {
-//         type: 'OAuth2',
-//         user: process.env.GMAIL_USER,
-//         clientId: process.env.GMAIL_CLIENT_ID,
-//         clientSecret: process.env.GMAIL_CLIENT_SECRET,
-//         refreshToken: process.env.GMAIL_REFRESH_TOKEN,
-//     },
-// });
+const getResendClient = () => {
+    if (!process.env.RESEND_API_KEY) {
+        throw new Error("RESEND_API_KEY is not configured");
+    }
 
-// const checkEmailConnection = async () => {
-//     try {
-//         await transporter.verify();
-//         console.log('[Nodemailer] Gmail connection is working');
-//         return true;
-//     } catch (error) {
-//         console.error(
-//             '[Nodemailer] Gmail connection failed:',
-//             error?.message || error
-//         );
-//         return false;
-//     }
-// };
-
-// const sendEmail = async ({ to, subject, html, text }) => {
-//     try {
-//         await transporter.sendMail({
-//             from: `"InterviewReady | Get Hired!" <${process.env.GMAIL_USER}>`,
-//             to,
-//             subject,
-//             text,
-//             html,
-//         });
-//         console.log(`Email sent successfully to ${to}`);
-//     } catch (error) {
-//         console.error(`Failed to send email to ${to}\n:`, error?.stack || error);
-//         throw error;
-//     }
-// };
-
-
-const oAuth2Client = new google.auth.OAuth2(
-    process.env.GMAIL_CLIENT_ID,
-    process.env.GMAIL_CLIENT_SECRET,
-    "https://developers.google.com/oauthplayground"
-);
-oAuth2Client.setCredentials({ refresh_token: process.env.GMAIL_REFRESH_TOKEN });
-
-const gmail = google.gmail({ version: "v1", auth: oAuth2Client });
-
-const composer = nodemailer.createTransport({
-    streamTransport: true,
-    buffer: true,
-    newline: "unix",
-});
+    return new Resend(process.env.RESEND_API_KEY);
+};
 
 const sendEmail = async ({ to, subject, text, html }) => {
     try {
-        const { message } = await composer.sendMail({
-            from: `"InterviewReady | Get Hired!" <${process.env.GMAIL_USER}>`,
+        if (!process.env.RESEND_FROM_EMAIL) {
+            throw new Error("RESEND_FROM_EMAIL is not configured");
+        }
+
+        const { error } = await getResendClient().emails.send({
+            from: process.env.RESEND_FROM_EMAIL,
             to,
             subject,
             text,
             html,
         });
 
-        await gmail.users.messages.send({
-            userId: "me",
-            requestBody: { raw: message.toString("base64url") },
-        });
-    } catch (error) {
-        const reason = error?.response?.data?.error || error?.message || error;
-        console.error(`Failed to send email to ${to}:`, reason);
-
-        if (String(reason).includes("invalid_grant")) {
-            console.error(
-                "Gmail refresh token expired or revoked — regenerate it and update GMAIL_REFRESH_TOKEN."
-            );
+        if (error) {
+            throw error;
         }
+    } catch (error) {
+        console.error(`Failed to send email to ${to}:`, error?.message || error);
         throw error;
     }
 };
 
 const checkEmailConnection = async () => {
     try {
-        await oAuth2Client.getAccessToken();
-        console.log("[Gmail API] Auth is working");
+        if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
+            throw new Error(
+                "RESEND_API_KEY and RESEND_FROM_EMAIL must be configured"
+            );
+        }
+        getResendClient();
+
+        console.log("[Resend] Configuration looks valid");
         return true;
     } catch (error) {
-        console.error(
-            "[Gmail API] Auth failed:",
-            error?.response?.data?.error || error?.message || error
-        );
+        console.error("[Resend] Configuration invalid:", error?.message || error);
         return false;
     }
 };
@@ -236,4 +185,25 @@ async function OtpEmail(userEmail, otp) {
     });
 }
 
-export { sendWelcomeEmail, OtpEmail, checkEmailConnection }
+async function PasswordResetOtpEmail(userEmail, otp) {
+    const subject = 'Reset your Interview Ready password';
+    const text = `Your password reset code is ${otp}. It expires in 5 minutes. If you did not request a password reset, you can ignore this email.`;
+    const html = `
+        <div style="font-family: Arial, sans-serif; font-size: 15px; line-height: 1.6; color: #292524; max-width: 480px;">
+            <p>We received a request to reset your Interview Ready password.</p>
+            <p>Your password reset code is:</p>
+            <p style="font-size: 24px; font-weight: 700; letter-spacing: 4px; color: #0B4D3B;">${otp}</p>
+            <p>This code expires in 5 minutes and can only be used once.</p>
+            <p>If you did not request this, you can ignore this email.</p>
+        </div>
+    `.trim();
+
+    await sendEmail({
+        to: userEmail,
+        subject,
+        text,
+        html,
+    });
+}
+
+export { sendWelcomeEmail, OtpEmail, PasswordResetOtpEmail, checkEmailConnection };

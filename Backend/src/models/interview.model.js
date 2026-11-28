@@ -6,6 +6,16 @@ const questionSchema = new mongoose.Schema({
         required: true,
         trim: true,
     },
+    questionType: {
+        type: String,
+        enum: [
+            'Technical',
+            'Behavioral',
+            'Situational',
+            'Problem Solving',
+        ],
+        default: 'Technical',
+    },
     userAnswer: {
         type: String,
         default: '',
@@ -23,6 +33,38 @@ const questionSchema = new mongoose.Schema({
     },
 }, { _id: false })
 
+const scoreBreakdownSchema = new mongoose.Schema({
+    technicalAccuracy: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+    },
+    problemSolving: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+    },
+    communication: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+    },
+    clarity: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+    },
+    reasoning: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 100,
+    },
+}, { _id: false })
 
 const interviewSchema = new mongoose.Schema({
     userId: {
@@ -54,7 +96,12 @@ const interviewSchema = new mongoose.Schema({
     },
     experienceLevel: {
         type: String,
-        enum: ['Fresher', '1 - 3 years', '3 - 5 years', '5+ years'],
+        enum: [
+            'Fresher',
+            '1 - 3 years',
+            '3 - 5 years',
+            '5+ years',
+        ],
         default: 'Fresher',
     },
     status: {
@@ -72,6 +119,10 @@ const interviewSchema = new mongoose.Schema({
         min: 0,
         max: 100,
     },
+    scoreBreakdown: {
+        type: scoreBreakdownSchema,
+        default: () => ({}),
+    },
     strengths: {
         type: [String],
         default: [],
@@ -80,11 +131,17 @@ const interviewSchema = new mongoose.Schema({
         type: [String],
         default: [],
     },
+    completedAt: {
+        type: Date,
+        default: null,
+    },
     isDeleted: {
         type: Boolean,
         default: false,
     },
 }, { timestamps: true })
+
+interviewSchema.index({ userId: 1, createdAt: -1 })
 
 const Interview = mongoose.model('Interview', interviewSchema)
 export { Interview }

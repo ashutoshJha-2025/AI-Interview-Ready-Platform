@@ -5,6 +5,7 @@ import { ChevronDown, User } from "lucide-react";
 const NAV_LINKS = [
     { label: "Home", to: "/dashboard" },
     { label: "History", to: "/interview/history" },
+    { label: "Performance", to: "/performance" },
     { label: "Revision", to: "/interview/review" },
 ];
 const PROFILE_LINK = { label: "Profile", to: "/profile" };

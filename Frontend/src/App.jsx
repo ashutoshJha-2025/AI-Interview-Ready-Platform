@@ -14,11 +14,14 @@ import InterviewAnswers from "./pages/InterviewAnswers"
 import Revision from "./pages/Revision"
 import History from "./pages/History"
 import InterviewResult from "./pages/InterviewResult"
+import Performance from "./pages/Performance"
+import ForgotPassword from "./pages/ForgotPassword"
 
 const ROUTES = {
   home: "/dashboard",
   landing: "/",
   login: "/login",
+  forgotPassword: "/forgot-password",
   register: "/register",
   verifyEmail: "/verify-email",
   profile: "/profile",
@@ -28,6 +31,7 @@ const ROUTES = {
   interviewHistory: "/interview/history",
   interviewReview: "/interview/review",
   interviewResult: "/interview/result/:interviewId",
+  performance: "/performance",
 }
 
 const App = () => {
@@ -39,6 +43,7 @@ const App = () => {
         {/* public routes */}
         <Route path={ROUTES.landing} element={<LandingPage />} />
         <Route path={ROUTES.login} element={<LogIn />} />
+        <Route path={ROUTES.forgotPassword} element={<ForgotPassword />} />
         <Route path={ROUTES.register} element={<Register />} />
         <Route path={ROUTES.verifyEmail} element={<EmailVerification />} />
         <Route path="*" element={<NotFound />} />
@@ -49,6 +54,7 @@ const App = () => {
           <Route path={ROUTES.profile} element={<Profile />} />
           <Route path={ROUTES.profileEdit} element={<ProfileUpdate />} />
           <Route path={ROUTES.home} element={<Home />} />
+          <Route path={ROUTES.performance} element={<Performance />} />
           <Route path={ROUTES.interviewAnswers} element={<InterviewAnswers />} />
           <Route path={ROUTES.interviewHistory} element={<History />} />
           <Route path={ROUTES.interviewReview} element={<Revision />} />

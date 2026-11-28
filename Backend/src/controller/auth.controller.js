@@ -1,6 +1,9 @@
+import mongoose from "mongoose";
 import { User } from "../models/user.model.js";
+import { userDetail } from "../models/userDetail.model.js";
+import { Revision } from "../models/revision.model.js";
 import { sendWelcomeEmail } from '../services/email.service.js'
-import { storeOtp } from "../services/redis.service.js";
+import { consumePasswordResetOtp, storeOtp } from "../services/redis.service.js";
 
 async function registerUser(req, res) {
     const { username, email, password } = req.body;
@@ -118,4 +121,96 @@ async function logoutUser(req, res) {
     });
 }
 
-export { loginUser, registerUser, logoutUser }
+async function deleteAccount(req, res) {
+    const userId = req.user?._id;
+
+    if (!userId) {
+        return res.status(401).json({ message: 'Unauthorized request' });
+    }
+
+    let session;
+
+    try {
+        session = await mongoose.startSession();
+        let accountDeleted = false;
+
+        await session.withTransaction(async () => {
+            const user = await User.findById(userId).session(session);
+            if (!user) {
+                return;
+            }
+
+            await userDetail.deleteOne({ userId }, { session });
+            await Revision.deleteMany({ userId }, { session });
+            const result = await User.deleteOne({ _id: userId }, { session });
+            accountDeleted = result.deletedCount === 1;
+        });
+
+        if (!accountDeleted) {
+            return res.status(404).json({ message: 'User account not found' });
+        }
+
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'none',
+        });
+
+        return res.status(200).json({ message: 'Account deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting user account:', error);
+        return res.status(500).json({
+            message: 'Error deleting user account',
+            error: error?.message || 'Unexpected error',
+        });
+    } finally {
+        if (session) {
+            await session.endSession();
+        }
+    }
+}
+
+async function resetPassword(req, res) {
+    const { email, otp, newPassword } = req.body ?? {};
+
+    if (typeof email !== 'string' || !email.trim() || !otp || !newPassword) {
+        return res.status(400).json({ message: 'Email, reset code, and new password are required' });
+    }
+
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+        return res.status(400).json({ message: 'Password must be at least 8 characters long' });
+    }
+
+    try {
+        const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password +refreshToken');
+
+        if (!user || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
+            return res.status(400).json({ message: 'Invalid or expired password reset code' });
+        }
+
+        const isValidOtp = await consumePasswordResetOtp(user._id.toString(), otp);
+
+        if (!isValidOtp) {
+            return res.status(400).json({ message: 'Invalid or expired password reset code' });
+        }
+
+        user.password = newPassword;
+        user.refreshToken = null;
+        await user.save();
+
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            secure: true,
+            sameSite: 'none',
+        });
+
+        return res.status(200).json({ message: 'Password reset successfully' });
+    } catch (error) {
+        console.error('Error resetting password:', error);
+        return res.status(500).json({
+            message: 'Could not reset the password. Please try again later.',
+        });
+    }
+}
+
+export { loginUser, registerUser, logoutUser, deleteAccount, resetPassword }

@@ -21,13 +21,12 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-validator": "^7.3.2",
-    "googleapis": "^173.0.0",
     "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.7.0",
     "morgan": "^1.11.0",
     "multer": "^2.4.0",
-    "nodemailer": "^9.0.1",
+    "resend": "^6.41.0",
     "zod": "^4.6.5"
   }
 }

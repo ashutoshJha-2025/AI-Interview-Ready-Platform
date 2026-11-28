@@ -3,8 +3,10 @@ import api from '../api.js'
 import { useState } from 'react'
 import { BookMarked, Sparkles, Home } from 'lucide-react'
 import { showError, showSuccess } from '../components/ToastMessageBox.jsx'
+import { useQueryClient } from '@tanstack/react-query'
 
 const InterviewAnswers = () => {
+    const queryClient = useQueryClient();
     const location = useLocation();
     const interviewId = location.state?.interviewId;
     const [data, setData] = useState(location.state?.formData?.data ?? []);
@@ -31,6 +33,11 @@ const InterviewAnswers = () => {
                 improvements: response.data?.improvements ?? [],
             })
             showSuccess(response?.data?.message || 'Evaluation completed successfully')
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ['home-dashboard'] }),
+                queryClient.invalidateQueries({ queryKey: ['performance'] }),
+                queryClient.invalidateQueries({ queryKey: ['interview-history'] }),
+            ])
             setDisplayHome(true)
         } catch (error) {
             showError(error.response?.data?.message || error.message || 'Could not evaluate interview')
@@ -47,10 +54,12 @@ const InterviewAnswers = () => {
 
         try {
             const response = await api.post(
-                '/api/ai/bookmark-question',
+                '/api/revision/bookmark-question',
                 { interviewId, questionOrder: question.order },
             )
             showSuccess(response?.data?.message || 'Question added to revision list')
+            queryClient.invalidateQueries({ queryKey: ['revision'] })
+            queryClient.invalidateQueries({ queryKey: ['home-dashboard'] })
         } catch (error) {
             showError(error.response?.data?.message || error.message || 'Could not save bookmark')
         }

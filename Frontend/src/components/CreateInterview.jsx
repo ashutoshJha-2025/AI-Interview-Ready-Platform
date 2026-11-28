@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import api from "../api.js";
 import { Briefcase, ChevronDown, FileText } from "lucide-react";
 import { showSuccess, showError, showWarning } from "../components/ToastMessageBox.jsx";
+import { useQueryClient } from "@tanstack/react-query";
 
 const EXPERIENCE_LEVELS = ["Fresher", "1 - 3 years", "3 - 5 years", "5+ years"];
 const DIFFICULTIES = ["Easy", "Medium", "Hard"];
@@ -10,6 +11,7 @@ const QUESTION_COUNTS = [5, 10, 15];
 
 const CreateInterview = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     const [formData, setFormData] = useState({
         jobRole: "",
@@ -21,7 +23,12 @@ const CreateInterview = () => {
     const [loading, setLoading] = useState(false);
 
     const handleStartInterview = async () => {
-        if (!formData.jobRole) {
+        const jobRole = formData.jobRole.trim()
+            .replace(/\s+/g, " ")
+            .toLowerCase()
+            .replace(/(^|\s)\S/g, (character) => character.toUpperCase());
+
+        if (!jobRole) {
             showWarning("Enter a job role to continue");
             return;
         }
@@ -34,13 +41,14 @@ const CreateInterview = () => {
         try {
             const result = await api.post(
                 "/api/ai/create-interview",
-                formData,
+                { ...formData, jobRole },
             );
             showSuccess(result?.data?.message || "Interview created");
+            queryClient.invalidateQueries({ queryKey: ["interview-history"] });
             navigate('/interview/start', {
                 state: {
                     result: result.data,
-                    role: formData.jobRole
+                    role: jobRole
                 }
             });
         } catch (error) {

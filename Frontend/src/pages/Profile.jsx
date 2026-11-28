@@ -1,37 +1,50 @@
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import ProfileCard from "../components/ProfileCard.jsx";
 import { Plus, Home } from "lucide-react";
 import api from "../api.js";
-import { showSuccess, showError, showInfo } from '../components/ToastMessageBox.jsx'
-import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { showSuccess, showError } from '../components/ToastMessageBox.jsx'
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const Profile = () => {
-    const [data, setData] = useState()
     const navigate = useNavigate()
-
-    async function getMe() {
-        try {
+    const queryClient = useQueryClient()
+    const { data } = useQuery({
+        queryKey: ["profile"],
+        queryFn: async () => {
             const response = await api.get("/api/profile/get-me", { withCredentials: true })
-            setData(response?.data)
-        } catch (error) {
-            console.log(error.response?.data?.message || error.response?.data?.errors[0]?.msg || error.message || 'Invalid credentials')
-        }
-    }
-
-    useEffect(() => {
-        getMe()
-    }, [])
+            return response?.data
+        },
+    })
 
     async function logout() {
         try {
             const response = await api.post("/api/auth-user/logout")
             showSuccess('Logged out successfully')
+            queryClient.clear()
             navigate('/')
             localStorage.removeItem('isAuth');
             window.dispatchEvent(new Event('auth-change'));
         } catch (error) {
             showError(error.response?.data?.message || error.response?.data?.errors[0]?.msg || error.message || 'Unauthorized user, login / register to continue !')
+        }
+    }
+
+    async function deleteAccount() {
+        const confirmed = window.confirm(
+            'Permanently delete your account, profile details, and saved revision questions? Your interview history will be kept.'
+        );
+
+        if (!confirmed) return;
+
+        try {
+            const response = await api.delete("/api/auth-user/delete-account");
+            showSuccess(response?.data?.message || 'Account deleted successfully');
+            queryClient.clear();
+            navigate('/');
+            localStorage.removeItem('isAuth');
+            window.dispatchEvent(new Event('auth-change'));
+        } catch (error) {
+            showError(error.response?.data?.message || error.message || 'Could not delete account');
         }
     }
 
@@ -67,7 +80,7 @@ const Profile = () => {
                         Sign Out
                     </button>
                     <button
-                        onClick={() => showInfo('Delete account is not available at the moment.')}
+                        onClick={deleteAccount}
                         className="px-4 py-2 cursor-pointer rounded-xl text-sm font-medium text-yellow-600 bg-yellow-50 hover:bg-yellow-100 border border-yellow-200 transition-colors max-[400px]:text-xs max-[400px]:px-2">
                         Delete Account
                     </button>
@@ -99,7 +112,7 @@ const Profile = () => {
                         </div>
                     </div>
 
-                    {/* Skills + Upload Resume */}
+                    {/* Skills  */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
                         <div className="bg-white rounded-2xl border border-[#EDE6D4] shadow-sm hover:shadow-md transition-shadow duration-300">
@@ -117,35 +130,21 @@ const Profile = () => {
                             </div>
                         </div>
 
-                        <div className="bg-white rounded-2xl border border-[#EDE6D4] shadow-sm hover:shadow-md transition-shadow duration-300">
-                            <div className="px-6 py-4 border-b border-[#EDE6D4]">
-                                <h2 className="text-xs font-bold text-[#78716C] uppercase tracking-widest">Resume</h2>
+                        {/* Previous Interviews */}
+                        <div>
+                            <h2 className="text-xs font-bold text-[#78716C] uppercase tracking-widest mb-3">
+                                Start Interview
+                            </h2>
+                            <div className="gap-4">
+                                <Link
+                                    to='/dashboard'
+                                    className="bg-[#FBF6E9] rounded-2xl border border-dashed border-[#E7CE8F] hover:border-[#C9A24B] hover:-translate-y-0.5 transition-all duration-200 px-4 py-5 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
+                                    <span className="w-7 h-7 rounded-full border border-[#C9A24B] flex items-center justify-center">
+                                        <Plus size={14} className="text-[#C9A24B]" />
+                                    </span>
+                                    <p className="text-xs font-medium text-[#8A6A2C]">Create New</p>
+                                </Link>
                             </div>
-                            <a
-                                href={data?.profileDetails?.resumeUrl || '#'}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-6 py-4 flex flex-wrap gap-2 text-md text-blue-600 hover:underline"
-                            >
-                                {data?.profileDetails?.resumeUrl ? 'View Resume' : 'No resume added yet'}
-                            </a>
-                        </div>
-                    </div>
-
-                    {/* Previous Interviews */}
-                    <div>
-                        <h2 className="text-xs font-bold text-[#78716C] uppercase tracking-widest mb-3">
-                            Start Interview
-                        </h2>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-                            <Link
-                                to='/dashboard'
-                                className="bg-[#FBF6E9] rounded-2xl border border-dashed border-[#E7CE8F] hover:border-[#C9A24B] hover:-translate-y-0.5 transition-all duration-200 px-4 py-5 flex flex-col items-center justify-center gap-1.5 cursor-pointer">
-                                <span className="w-7 h-7 rounded-full border border-[#C9A24B] flex items-center justify-center">
-                                    <Plus size={14} className="text-[#C9A24B]" />
-                                </span>
-                                <p className="text-xs font-medium text-[#8A6A2C]">Create New</p>
-                            </Link>
                         </div>
                     </div>
 

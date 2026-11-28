@@ -1,26 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import api from '../api.js'
-import { BookOpenCheck, ArrowUpRight } from 'lucide-react'
+import { BookOpenCheck, Trash2 } from 'lucide-react'
 import Navbar from '../components/Navbar'
+import { showError, showSuccess } from '../components/ToastMessageBox.jsx'
 
 const Revision = () => {
-    const [revisionList, setRevisionList] = useState([])
-    const [loading, setLoading] = useState(true)
-
-    const fetchRevision = async () => {
-        try {
-            const response = await api.get('/api/ai/revision')
-            setRevisionList(response.data?.revision ?? [])
-        } catch (error) {
-            console.error(error)
-        } finally {
-            setLoading(false)
-        }
-    }
-
-    useEffect(() => {
-        fetchRevision()
-    }, [])
+    const queryClient = useQueryClient()
+    const { data, isLoading: loading } = useQuery({
+        queryKey: ['revision'],
+        queryFn: async () => {
+            const response = await api.get('/api/revision')
+            return response.data?.revision ?? []
+        },
+    })
+    const revisionList = data ?? []
+    const { mutate: unsaveQuestion, isPending: isUnsaving, variables: unsavingId } = useMutation({
+        mutationFn: async (revisionId) => {
+            const response = await api.delete(`/api/revision/${revisionId}`)
+            return response.data
+        },
+        onSuccess: (response) => {
+            showSuccess(response?.message || 'Question removed from revision list')
+            queryClient.invalidateQueries({ queryKey: ['revision'] })
+            queryClient.invalidateQueries({ queryKey: ['home-dashboard'] })
+        },
+        onError: (error) => {
+            showError(error.response?.data?.message || error.message || 'Could not remove bookmarked question')
+        },
+    })
 
     return (
         <>
@@ -54,12 +61,17 @@ const Revision = () => {
                                 <div key={`${item.interviewId}-${item.questionOrder}`} className="rounded-3xl border border-[#EDE6D4] bg-white p-5 shadow-sm">
                                     <div className="mb-3 flex items-center justify-between gap-2">
                                         <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#78716C]">
-                                            Question {item.questionOrder}
+                                            {item.jobRole || 'Interview'}
                                         </p>
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-[#F4EBDD] px-2.5 py-1 text-[11px] font-medium text-[#7A5B27]">
-                                            Saved
-                                            <ArrowUpRight size={12} />
-                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => unsaveQuestion(item._id)}
+                                            disabled={isUnsaving}
+                                            className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            <Trash2 size={13} />
+                                            {isUnsaving && unsavingId === item._id ? 'Removing...' : 'Unsave'}
+                                        </button>
                                     </div>
 
                                     <h2 className="text-lg font-semibold text-[#292524]">{item.question}</h2>

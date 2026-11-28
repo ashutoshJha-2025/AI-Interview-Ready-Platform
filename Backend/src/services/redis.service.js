@@ -28,6 +28,69 @@ const storeOtp = async (userId, otp) => {
     return otpHash;
 };
 
+const storePasswordResetOtp = async (userId, otp) => {
+    if (redis.status !== 'ready') {
+        await redis.connect();
+    }
+
+    const otpKey = `password-reset:${userId}`;
+    const attemptsKey = `${otpKey}:attempts`;
+    const cooldownKey = `${otpKey}:cooldown`;
+    const canSend = await redis.set(cooldownKey, '1', 'EX', 60, 'NX');
+
+    if (canSend !== 'OK') {
+        return false;
+    }
+
+    const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
+    const results = await redis.multi()
+        .set(otpKey, otpHash, 'EX', 300)
+        .set(attemptsKey, '0', 'EX', 300)
+        .exec();
+    const commandError = results?.find(([error]) => error);
+
+    if (commandError) {
+        throw commandError[0];
+    }
+
+    return true;
+};
+
+const consumePasswordResetOtp = async (userId, otp) => {
+    if (redis.status !== 'ready') {
+        await redis.connect();
+    }
+
+    const otpKey = `password-reset:${userId}`;
+    const attemptsKey = `${otpKey}:attempts`;
+    const otpHash = crypto.createHash('sha256').update(otp.toString()).digest('hex');
+    const result = await redis.eval(
+        `local saved = redis.call('GET', KEYS[1])
+        if not saved then return 0 end
+        local attempts = tonumber(redis.call('GET', KEYS[2]) or '0')
+        if attempts >= tonumber(ARGV[2]) then
+            redis.call('DEL', KEYS[1], KEYS[2])
+            return 0
+        end
+        if saved ~= ARGV[1] then
+            attempts = redis.call('INCR', KEYS[2])
+            if attempts >= tonumber(ARGV[2]) then
+                redis.call('DEL', KEYS[1], KEYS[2])
+            end
+            return 0
+        end
+        redis.call('DEL', KEYS[1], KEYS[2])
+        return 1`,
+        2,
+        otpKey,
+        attemptsKey,
+        otpHash,
+        5
+    );
+
+    return result === 1;
+};
+
 const verifyOtp = async (userId, otp) => {
     if (!userId || !otp) {
         return {
@@ -66,4 +129,10 @@ const verifyOtp = async (userId, otp) => {
     };
 };
 
-export { checkRedisConnection, storeOtp, verifyOtp }
+export {
+    checkRedisConnection,
+    storeOtp,
+    verifyOtp,
+    storePasswordResetOtp,
+    consumePasswordResetOtp,
+};

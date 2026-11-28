@@ -15,7 +15,7 @@ const InterviewResult = () => {
         const fetchInterviewResult = async () => {
             try {
                 const response = await api.get(
-                    `/api/ai/interview/${interviewId}/result`,
+                    `/api/history/interviews/${interviewId}/result`,
                 );
                 if (active) {
                     setInterview(response.data?.interview ?? null);

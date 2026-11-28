@@ -1,5 +1,11 @@
-import { OtpEmail } from '../services/email.service.js';
-import { storeOtp, verifyOtp } from '../services/redis.service.js';
+import { randomInt } from 'node:crypto';
+import { User } from '../models/user.model.js';
+import { OtpEmail, PasswordResetOtpEmail } from '../services/email.service.js';
+import {
+    storeOtp,
+    storePasswordResetOtp,
+    verifyOtp,
+} from '../services/redis.service.js';
 
 async function sendOtp(req, res) {
     const user = req.user;
@@ -48,4 +54,34 @@ async function verifyOtpController(req, res) {
     return res.status(200).json({ message: result.message });
 }
 
-export { sendOtp, verifyOtpController }
+async function sendPasswordResetOtp(req, res) {
+    const email = req.body?.email;
+
+    if (typeof email !== 'string' || !email.trim() || email.length > 254) {
+        return res.status(400).json({ message: 'A valid email is required' });
+    }
+
+    try {
+        const user = await User.findOne({ email: email.trim().toLowerCase() });
+
+        if (user) {
+            const otp = randomInt(100000, 1000000).toString();
+            const canSend = await storePasswordResetOtp(user._id.toString(), otp);
+
+            if (canSend) {
+                await PasswordResetOtpEmail(user.email, otp);
+            }
+        }
+
+        return res.status(200).json({
+            message: 'If an account exists for that email, a password reset code will be sent.',
+        });
+    } catch (error) {
+        console.error('Error sending password reset code:', error);
+        return res.status(500).json({
+            message: 'Could not process the password reset request. Please try again later.',
+        });
+    }
+}
+
+export { sendOtp, verifyOtpController, sendPasswordResetOtp }

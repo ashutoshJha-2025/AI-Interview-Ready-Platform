@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import api from "../api.js";
 import { CalendarDays, ClipboardList, RotateCw, Search, Sparkles } from "lucide-react";
 import Navbar from "../components/Navbar.jsx";
@@ -17,30 +18,29 @@ const formatDate = (timestamp) => {
 };
 
 const History = () => {
-    const [interviews, setInterviews] = useState([]);
     const [searchTerm, setSearchTerm] = useState("");
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-
-    const fetchInterviews = async () => {
-        setLoading(true);
-        setError("");
-
-        try {
-            const response = await api.get("/api/ai/getAllInterview");
-            setInterviews(response.data?.interviews ?? []);
-        } catch (requestError) {
-            const message = requestError.response?.data?.message || requestError.message || "Could not load interview history";
-            setError(message);
-            showError(message);
-        } finally {
-            setLoading(false);
-        }
-    };
+    const {
+        data,
+        isLoading: loading,
+        isFetching,
+        isError,
+        error,
+        refetch,
+    } = useQuery({
+        queryKey: ["interview-history"],
+        queryFn: async () => {
+            const response = await api.get("/api/history/interviews");
+            return response.data?.interviews ?? [];
+        },
+    });
+    const interviews = data ?? [];
+    const requestError = isError
+        ? error.response?.data?.message || error.message || "Could not load interview history"
+        : "";
 
     useEffect(() => {
-        fetchInterviews();
-    }, []);
+        if (isError) showError(requestError);
+    }, [isError, requestError]);
 
     const filteredInterviews = useMemo(() => {
         const query = searchTerm.trim().toLowerCase();
@@ -80,11 +80,11 @@ const History = () => {
                         </label>
                         <button
                             type="button"
-                            onClick={fetchInterviews}
-                            disabled={loading}
+                            onClick={() => refetch()}
+                            disabled={isFetching}
                             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#E9DFC7] bg-white px-4 py-2.5 text-sm font-medium text-[#57534E] transition-colors hover:bg-[#FFFDF9] disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            <RotateCw size={15} className={loading ? "animate-spin" : ""} />
+                            <RotateCw size={15} className={isFetching ? "animate-spin" : ""} />
                             Refresh
                         </button>
                     </div>
@@ -103,13 +103,13 @@ const History = () => {
                             <div key={item} className="h-44 animate-pulse rounded-3xl border border-[#EDE6D4] bg-white" />
                         ))}
                     </div>
-                ) : error ? (
+                ) : isError ? (
                     <div className="rounded-3xl border border-[#EDE6D4] bg-white p-8 text-center">
                         <p className="font-semibold text-[#292524]">We couldn&apos;t load your history.</p>
-                        <p className="mt-2 text-sm text-[#78716C]">{error}</p>
+                        <p className="mt-2 text-sm text-[#78716C]">{requestError}</p>
                         <button
                             type="button"
-                            onClick={fetchInterviews}
+                            onClick={() => refetch()}
                             className="mt-5 rounded-xl bg-[#0B4D3B] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#073C2E]"
                         >
                             Try again

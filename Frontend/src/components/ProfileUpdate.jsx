@@ -3,19 +3,19 @@ import { useNavigate } from "react-router-dom";
 import api from "../api.js";
 import { ArrowLeft, User, MapPin, Briefcase, X, Upload } from "lucide-react";
 import { showSuccess, showError } from "../components/ToastMessageBox.jsx";
+import { useQueryClient } from "@tanstack/react-query";
 
 const ProfileUpdate = () => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
 
     const [formData, setFormData] = useState({
-        profileName: "",
         location: "",
         fieldOfExpertise: "",
         description: "",
     });
     const [skills, setSkills] = useState([]);
     const [skillInput, setSkillInput] = useState("");
-    const [resumeFile, setResumeFile] = useState(null);
     const [loading, setLoading] = useState(false);
 
     const addSkill = () => {
@@ -33,11 +33,6 @@ const ProfileUpdate = () => {
         setSkills(skills.filter((s) => s !== skillToRemove));
     };
 
-    const handleResumeChange = (e) => {
-        const file = e.target.files?.[0] || null;
-        setResumeFile(file);
-    };
-
     const handleSkillKeyDown = (e) => {
         if (e.key === "Enter" || e.key === ",") {
             e.preventDefault();
@@ -49,12 +44,10 @@ const ProfileUpdate = () => {
 
     const handleSubmit = async () => {
         const hasAnyField =
-            formData.profileName.trim() ||
             formData.location.trim() ||
             formData.fieldOfExpertise.trim() ||
             formData.description.trim() ||
-            skills.length > 0 ||
-            resumeFile;
+            skills.length > 0;
 
         if (!hasAnyField) {
             showError("At least one field is required to update");
@@ -72,7 +65,6 @@ const ProfileUpdate = () => {
                 }
             };
 
-            appendIfFilled("profileName", formData.profileName);
             appendIfFilled("location", formData.location);
             appendIfFilled("fieldOfExpertise", formData.fieldOfExpertise);
             appendIfFilled("description", formData.description);
@@ -81,15 +73,12 @@ const ProfileUpdate = () => {
                 formPayload.append("skills", JSON.stringify(skills));
             }
 
-            if (resumeFile) {
-                formPayload.append("resume", resumeFile);
-            }
-
             const result = await api.patch(
                 "/api/profile/edit-details",
                 formPayload,
             );
             showSuccess(result.data.message || "Profile updated");
+            queryClient.invalidateQueries({ queryKey: ["profile"] });
             setTimeout(() => navigate("/profile"), 800);
         } catch (error) {
             showError(error.response?.data?.message || error.response?.data?.errors?.[0]?.msg || error.message || "Could not update profile");
@@ -114,23 +103,6 @@ const ProfileUpdate = () => {
 
                 <div className="bg-white border border-[#EDE6D4] rounded-3xl shadow-xl p-6 md:p-8">
                     <form onSubmit={(e) => e.preventDefault()} className="space-y-5">
-
-                        <div>
-                            <label htmlFor="profileName" className="block text-sm font-medium text-[#57534E] mb-1.5">
-                                Profile Name
-                            </label>
-                            <div className="flex items-center gap-2 rounded-xl border border-[#E7E1D3] bg-[#FAF6EF]/50 px-3.5 py-2.5 focus-within:border-[#0B4D3B] focus-within:ring-2 focus-within:ring-[#0B4D3B]/15 transition-all">
-                                <User size={16} className="text-[#A8A29E] shrink-0" />
-                                <input
-                                    id="profileName"
-                                    type="text"
-                                    value={formData.profileName}
-                                    placeholder="Enter your name"
-                                    onChange={(e) => setFormData({ ...formData, profileName: e.target.value })}
-                                    className="w-full bg-transparent text-sm text-[#292524] outline-none"
-                                />
-                            </div>
-                        </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
@@ -216,14 +188,6 @@ const ProfileUpdate = () => {
                                 />
                             </div>
                         </div>
-
-                        <label className="bg-white rounded-2xl border border-dashed border-[#D6D3D1] shadow-sm hover:border-[#C9A24B] hover:bg-[#FBF6E9] transition-all duration-300 cursor-pointer flex flex-col items-center justify-center gap-2 px-6 py-6 text-center">
-                            <Upload size={22} className="text-[#A8A29E]" />
-                            <span className="text-sm font-medium text-[#78716C]">
-                                {resumeFile ? resumeFile.name : "Upload Resume"}
-                            </span>
-                            <input type="file" accept=".pdf" className="hidden" onChange={handleResumeChange} />
-                        </label>
 
                         <div className="flex gap-3 pt-2">
                             <button

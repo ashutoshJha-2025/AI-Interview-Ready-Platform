@@ -1,6 +1,5 @@
 import { User } from "../models/user.model.js";
 import { userDetail } from "../models/userDetail.model.js";
-import { uploadFile } from "../services/imageKit.service.js";
 
 async function updateProfileInfo(req, res) {
     const userId = req.user?._id;
@@ -10,8 +9,7 @@ async function updateProfileInfo(req, res) {
         });
     }
 
-    const { description, skills, location, fieldOfExpertise, profileName } = req.body;
-    const file = req.file;
+    const { description, skills, location, fieldOfExpertise } = req.body;
 
     const sanitizeString = (value) => {
         if (typeof value !== "string") return undefined;
@@ -22,12 +20,10 @@ async function updateProfileInfo(req, res) {
     try {
         const updateFields = {};
 
-        const safeProfileName = sanitizeString(profileName);
         const safeDescription = sanitizeString(description);
         const safeLocation = sanitizeString(location);
         const safeFieldOfExpertise = sanitizeString(fieldOfExpertise);
 
-        if (safeProfileName !== undefined) updateFields.profileName = safeProfileName;
         if (safeDescription !== undefined) updateFields.description = safeDescription;
         if (safeLocation !== undefined) updateFields.location = safeLocation;
         if (safeFieldOfExpertise !== undefined) updateFields.fieldOfExpertise = safeFieldOfExpertise;
@@ -59,16 +55,6 @@ async function updateProfileInfo(req, res) {
 
         if (cleanedSkills.length) {
             updateFields.skills = cleanedSkills;
-        }
-
-        if (file) {
-            const result = await uploadFile(file.buffer);
-            if (!result?.url) {
-                return res.status(500).json({
-                    message: "File upload failed",
-                });
-            }
-            updateFields.resumeUrl = result.url;
         }
 
         if (Object.keys(updateFields).length === 0) {

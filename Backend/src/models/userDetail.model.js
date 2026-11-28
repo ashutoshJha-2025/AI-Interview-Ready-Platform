@@ -9,10 +9,6 @@ const userDetailSchema = new mongoose.Schema({
         unique: true,
         index: true,
     },
-    profileName: {
-        type: String,
-        trim: true,
-    },
     location: {
         type: String,
         trim: true,
@@ -23,10 +19,6 @@ const userDetailSchema = new mongoose.Schema({
     },
     skills: {
         type: [String],
-        trim: true,
-    },
-    resumeUrl: {
-        type: String,
         trim: true,
     },
     fieldOfExpertise: {
