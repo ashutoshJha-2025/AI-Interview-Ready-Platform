@@ -21,13 +21,6 @@ const Register = () => {
             return
         }
 
-        if (!/^(?=.*[a-zA-Z])(?=.*\d)(?=.*[_@])[a-zA-Z0-9_@]+$/.test(formData.username)) {
-            showWarning(
-                'Username must contain at least one letter, one number, and an underscore or @ symbol'
-            )
-            return
-        }
-
         if (formData.password !== formData.confirmPassword) {
             showError('Passwords do not match')
             return
@@ -85,24 +78,12 @@ const Register = () => {
                                     id="username"
                                     name="username"
                                     value={formData.username}
-                                    onChange={(e) => {
-                                        const value = e.target.value;
-                                        if (/^[a-zA-Z0-9_@]*$/.test(value)) {
-                                            setFormData({
-                                                ...formData,
-                                                username: value
-                                            });
-                                        }
-                                    }} type="text"
-                                    autoComplete="username"
+                                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                                    type="text"
                                     placeholder="Enter username"
                                     className="w-full bg-transparent text-sm text-[#292524] outline-none"
                                 />
                             </div>
-
-                            <p className="mt-1 text-xs text-red-500">
-                                Username can contain letters, numbers, _ or @ symbol only.
-                            </p>
                         </div>
 
                         <div>
@@ -134,7 +115,6 @@ const Register = () => {
                                     id="password"
                                     name="password"
                                     type={showPassword ? 'text' : 'password'}
-                                    autoComplete="new-password"
                                     value={formData.password}
                                     onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                                     placeholder="Create a password of 8 length"

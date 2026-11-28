@@ -9,7 +9,7 @@ async function updateProfileInfo(req, res) {
         });
     }
 
-    const { description, skills, location, fieldOfExpertise } = req.body;
+    const { description, skills, location, fieldOfExpertise } = req.body ?? {};
 
     const sanitizeString = (value) => {
         if (typeof value !== "string") return undefined;

@@ -56,26 +56,21 @@ const ProfileUpdate = () => {
 
         setLoading(true);
         try {
-            const formPayload = new FormData();
-
-            const appendIfFilled = (key, value) => {
-                const normalized = typeof value === "string" ? value.trim() : value;
-                if (normalized !== "" && normalized !== undefined && normalized !== null) {
-                    formPayload.append(key, normalized);
+            const payload = {};
+            for (const [key, value] of Object.entries(formData)) {
+                const normalized = value.trim();
+                if (normalized) {
+                    payload[key] = normalized;
                 }
-            };
-
-            appendIfFilled("location", formData.location);
-            appendIfFilled("fieldOfExpertise", formData.fieldOfExpertise);
-            appendIfFilled("description", formData.description);
+            }
 
             if (skills.length) {
-                formPayload.append("skills", JSON.stringify(skills));
+                payload.skills = skills;
             }
 
             const result = await api.patch(
                 "/api/profile/edit-details",
-                formPayload,
+                payload,
             );
             showSuccess(result.data.message || "Profile updated");
             queryClient.invalidateQueries({ queryKey: ["profile"] });
