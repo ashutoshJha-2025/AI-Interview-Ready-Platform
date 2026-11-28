@@ -18,6 +18,20 @@
 
 AI Interview Ready is a full-stack interview practice app. Choose a job role, experience level, difficulty, and job description to generate tailored questions. Answer them, review AI-generated feedback and scores, and save questions as flashcards for revision.
 
+## Glimpse of My Project
+
+| Home Dashboard | Profile |
+|---|---|
+| ![Home dashboard](Frontend/public/Home.png) | ![User profile](Frontend/public/Profile.png) |
+
+| Performance | Interview History |
+|---|---|
+| ![Performance dashboard](Frontend/public/Performance.png) | ![Interview history](Frontend/public/History.png) |
+
+| Revision Deck |
+|---|
+| ![Revision deck](Frontend/public/Revision.png) |
+
 ## Features
 
 - **Accounts and authentication:** Register, sign in, and sign out using an HTTP-only refresh-token cookie.
