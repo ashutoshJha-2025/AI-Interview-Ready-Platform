@@ -1,29 +1,39 @@
-import { Resend } from "resend";
-
-const getResendClient = () => {
-    if (!process.env.RESEND_API_KEY) {
-        throw new Error("RESEND_API_KEY is not configured");
-    }
-
-    return new Resend(process.env.RESEND_API_KEY);
-};
+const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 
 const sendEmail = async ({ to, subject, text, html }) => {
     try {
-        if (!process.env.RESEND_FROM_EMAIL) {
-            throw new Error("RESEND_FROM_EMAIL is not configured");
+        if (!process.env.BREVO_API_KEY) {
+            throw new Error("BREVO_API_KEY is not configured");
+        }
+        if (!process.env.MAIL_FROM_EMAIL) {
+            throw new Error("MAIL_FROM_EMAIL is not configured");
         }
 
-        const { error } = await getResendClient().emails.send({
-            from: process.env.RESEND_FROM_EMAIL,
-            to,
-            subject,
-            text,
-            html,
+        const response = await fetch(BREVO_API_URL, {
+            method: "POST",
+            headers: {
+                "api-key": process.env.BREVO_API_KEY,
+                "Content-Type": "application/json",
+                accept: "application/json",
+            },
+            body: JSON.stringify({
+                sender: {
+                    name: process.env.MAIL_FROM_NAME || "Interview Ready",
+                    email: process.env.MAIL_FROM_EMAIL,
+                },
+                to: [{ email: to }],
+                subject,
+                htmlContent: html,
+                textContent: text,
+            }),
+            signal: AbortSignal.timeout(15000),
         });
 
-        if (error) {
-            throw error;
+        if (!response.ok) {
+            const body = await response.json().catch(() => ({}));
+            throw new Error(
+                body.message || `Brevo request failed with status ${response.status}`
+            );
         }
     } catch (error) {
         console.error(`Failed to send email to ${to}:`, error?.message || error);
@@ -32,20 +42,15 @@ const sendEmail = async ({ to, subject, text, html }) => {
 };
 
 const checkEmailConnection = async () => {
-    try {
-        if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) {
-            throw new Error(
-                "RESEND_API_KEY and RESEND_FROM_EMAIL must be configured"
-            );
-        }
-        getResendClient();
-
-        console.log("[Resend] Configuration looks valid");
-        return true;
-    } catch (error) {
-        console.error("[Resend] Configuration invalid:", error?.message || error);
+    if (!process.env.BREVO_API_KEY || !process.env.MAIL_FROM_EMAIL) {
+        console.error(
+            "[Mail] BREVO_API_KEY and MAIL_FROM_EMAIL must be configured"
+        );
         return false;
     }
+
+    console.log("[Mail] Configuration looks valid");
+    return true;
 };
 
 async function sendWelcomeEmail(userEmail, name, otp) {
