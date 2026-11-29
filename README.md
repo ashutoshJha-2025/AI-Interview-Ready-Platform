@@ -55,7 +55,7 @@ AI Interview Ready is a full-stack interview practice app. Choose a job role, ex
 | Database | MongoDB with Mongoose |
 | OTP storage | Redis |
 | AI | Google Gemini |
-| Email | Resend |
+| Email | Brevo |
 | Authentication | JWT, HTTP-only cookies, bcrypt |
 
 ## Interview Flow
